@@ -169,3 +169,59 @@ bool isValidMove(const Sudoku* s, int row, int col, char value, string& errorMsg
     }
     return true;
 }
+bool placeNumber(Sudoku* s, int row, int col, int value) {
+    if (s->initial[row][col] == '.') {
+        cout << "Error: That cell is the starting clue and cannot be changed.\n";
+        return false;
+    }
+    if (s->initial[row][col] != '.') {
+        cout << "Error: The cell is already filled. Please erase it first.\n";
+        return false;
+    }
+    char charValue = '0' + value;
+    string errorMsg;
+    if (!isValidMove(s, row, col, charValue, errorMsg)) {
+        cout << "Invalid move"<<errorMsg << endl;
+        return false;
+    }
+    s->board[row][col] = charValue;
+    s->moveCount++;
+    return true;
+}
+void eraseNumber(Sudoku* s, int row, int col) {
+    if (s->initial[row][col] != '.') {
+        cout << "Error: Cannot erase a starting clue.\n";
+        return;
+    }
+    if (s->board[row][col] == '.') {
+        cout << "Error: The cell is already empty.\n";
+        return;
+    }
+    s->board[row][col] = '.';
+    cout << "cell erased" << endl;
+}
+bool checkCompletion(Sudoku*s){
+    for(int i=0; i<Size; i++){
+        for(int j=0; j<Size; j++){
+            if(s->board[i][j] == '.') return false;
+        }
+    }
+    string errorMsg;
+    for(int i=0; i<Size; i++){
+        for(int j=0; j<Size; j++){
+            char v = s->board[i][j];
+            s->board[i][j]='.';
+            if(!isValidMove(s,i,j,v, errorMsg)){
+                s->board[i][j]=v;
+                return false;
+            }
+            s->board[i][j]=v;
+        }
+    }
+    s->completed = true;
+    double seconds = difftime(time(0), s->startTime);
+    cout<<"\n==========================================================================="<<"\n";
+    cout<<"Congratulations! You completed the puzzle in "<<(int)seconds<<" seconds with "<<s->moveCount<<" moves."<<"\n";
+    cout<<"\n==========================================================================="<<"\n";
+    return true;
+}
