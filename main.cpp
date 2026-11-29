@@ -51,7 +51,12 @@ int main() {
             }
         }
         else if (choice == 2) {
-
+            if (game.startTime == 0) {
+                cout << "Please load a puzzle first (Option 1).\n";
+            }
+            else { 
+                playGame(&game);
+            }
         }
         else if (choice == 3) {
             cout << "Not implemented in Phase 1" << endl;
