@@ -138,6 +138,7 @@ void printBoard(const Sudoku* s) {
             cout << "  +-------+-------+-------+\n";
         }
     }
+    cout << "a = 1   b = 2   c = 3   d = 4   e = 5   f = 6   g = 7   h = 8   i = 9 \n";
 }
 
 bool isValidMove(const Sudoku* s, int row, int col, char value, string& errorMsg) {
@@ -147,13 +148,13 @@ bool isValidMove(const Sudoku* s, int row, int col, char value, string& errorMsg
     }
     for (int j = 0; j < Size; j++) {
         if (s->board[row][j] == value) {
-            cout << "Value already exists in this row.";
+            errorMsg = "Value already exists in this row.";
             return false;
         }
     }
     for (int i = 0; i < Size; i++) {
         if (s->board[i][col] == value) {
-            cout << "Value already exists in this column.";
+            errorMsg = "Value already exists in this column.";
             return false;
         }
     }
@@ -170,18 +171,18 @@ bool isValidMove(const Sudoku* s, int row, int col, char value, string& errorMsg
     return true;
 }
 bool placeNumber(Sudoku* s, int row, int col, int value) {
-    if (s->initial[row][col] == '.') {
+    if (s->initial[row][col] != '.') {
         cout << "Error: That cell is the starting clue and cannot be changed.\n";
         return false;
     }
-    if (s->initial[row][col] != '.') {
+    if (s->board[row][col] != '.') {
         cout << "Error: The cell is already filled. Please erase it first.\n";
         return false;
     }
     char charValue = '0' + value;
     string errorMsg;
     if (!isValidMove(s, row, col, charValue, errorMsg)) {
-        cout << "Invalid move"<<errorMsg << endl;
+        cout << "Invalid move: "<<errorMsg << endl;
         return false;
     }
     s->board[row][col] = charValue;
@@ -224,4 +225,70 @@ bool checkCompletion(Sudoku*s){
     cout<<"Congratulations! You completed the puzzle in "<<(int)seconds<<" seconds with "<<s->moveCount<<" moves."<<"\n";
     cout<<"\n==========================================================================="<<"\n";
     return true;
+}
+void playGame(Sudoku* s) {
+    string command;
+    printBoard(s);
+    cout << "\nCommands:\n";
+    cout << "  move r c v  (e.g., move 2 3 5)\n";
+    cout << "  erase r c   (e.g., erase 2 3)\n";
+    cout << "  check       (checks if solved)\n";
+    cout << "  quit        (returns to main menu)\n";
+
+    while (true) {
+        cout << "\n> ";
+        cin >> command;
+
+        if (command == "quit") {
+            cin.ignore(10000, '\n');
+            break;
+        }
+        else if (command == "check") {
+            if (checkCompletion(s)) {
+                break;
+            }
+            else {
+                cout << "Board is not yet complete or has errors.\n";
+            }
+        }
+        else if (command == "move") {
+            int r, c, v;
+            if (cin >> r >> c >> v) {
+                if (r >= 1 && r <= 9 && c >= 1 && c <= 9 && v >= 1 && v <= 9) {
+                    if (placeNumber(s, r - 1, c - 1, v)) {
+                        printBoard(s);
+                    }
+                }
+                else {
+                    cout << "Invalid input. Rows, columns, and values must be 1-9.\n";
+                }
+            }
+            else {
+                cout << "Invalid format. Usage: move r c v\n";
+                cin.clear();
+                cin.ignore(10000, '\n');
+            }
+        }
+        else if (command == "erase") {
+            int r, c;
+            if (cin >> r >> c) {
+                if (r >= 1 && r <= 9 && c >= 1 && c <= 9) {
+                    eraseNumber(s, r - 1, c - 1);
+                    printBoard(s);
+                }
+                else {
+                    cout << "Invalid coordinates. Rows and columns must be 1-9.\n";
+                }
+            }
+            else {
+                cout << "Invalid format. Usage: erase r c\n";
+                cin.clear();
+                cin.ignore(10000, '\n');
+            }
+        } 
+        else {
+            cout << "Unknown command.\n";
+            cin.ignore(10000, '\n');
+        }
+    }
 }
