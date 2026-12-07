@@ -7,12 +7,20 @@
 using namespace std;
 
 const int Size = 9;
+struct move{
+    int row;
+    int col;
+    char pr_value;
+}
 struct Sudoku {
     char board[Size][Size];
     char initial[Size][Size];
     bool completed;
     int moveCount;
     time_t startTime;
+
+    move history[81];
+    int historyIndex;
 };
 bool readInt(int* value);
 void newGame(Sudoku* s, const char* filename);
@@ -22,6 +30,12 @@ bool isValidMove(const Sudoku* s, int row, int col, char value, string& errorMsg
 void eraseNumber(Sudoku* s, int row, int col);
 bool checkCompletion(Sudoku* s);
 void playGame(Sudoku* s);
+
+bool saveGame(const Sudoku* s, const char* filename);
+bool loadGame(Sudoku* s, const char* filename);
+void undoMove(Sudoku* s);
+void saveHighscore(int timetaken);
+void displayHighscores();
 int main() {
     Sudoku game = {};
     int choice = -1;
@@ -33,6 +47,10 @@ int main() {
         cout << "3. Save game (Phase 2)\n";
         cout << "4. Load game (Phase 2)\n";
         cout << "5. Board status(Phase 2)\n";
+        cout << "6. Undo Move(Phase 2)\n";
+        cout << "7. Display Highscores (Phase 2)\n";
+        cout << "8. Show Candidates (Phase 2)\n";
+        cout << "9. Hint (Phase 2)\n";
         cout << "0. Exit\n";
         cout << "Enter choice: ";
         if (!readInt(&choice)) {
@@ -58,14 +76,49 @@ int main() {
                 playGame(&game);
             }
         }
-        else if (choice == 3) {
+        else if (choice == 3) // Save game
+        {
+           if (saveGame(&game, "savegame.dat")) {
+                cout << "Game saved successfully!\n";
+            } else {
+                cout << "Failed to save game.\n";
+            }
+        }
+        else if (choice == 4) // Load game
+        {
+            if (loadGame(&game, "savegame.dat")) {
+                cout << "Game loaded successfully!\n";
+                printBoard(&game);
+            } else {
+                cout << "Failed to load game. Make sure a saved game exists.\n";
+            }
+        }
+        else if (choice == 5) // Board status 
+        {
             cout << "Not implemented in Phase 1" << endl;
         }
-        else if (choice == 4) {
+        else if (choice == 6) // Undo Move
+        {
+           undoMove(&game);
+           printBoard(&game);
+        }
+        else if (choice == 7) // Display Highscores
+        {
+            showHighscores();
+        }
+        else if (choice == 8) // Show Candidates
+        {
             cout << "Not implemented in Phase 1" << endl;
         }
-        else if (choice == 5) {
+        else if (choice == 9) // Hint
+        {
             cout << "Not implemented in Phase 1" << endl;
+        }
+        else if (choice == 0) {
+            cout << "Exiting the game. Goodbye!\n";
+        }
+        else {
+            cout << "Invalid choice. Please try again.\n";
         }
     }
     return 0;
@@ -190,6 +243,12 @@ bool placeNumber(Sudoku* s, int row, int col, int value) {
         cout << "Invalid move: "<<errorMsg << endl;
         return false;
     }
+    else {
+        s->history[s->historyIndex].row = row;
+        s->history[s->historyIndex].col = col;
+        s->history[s->historyIndex].pr_value = s->board[row][col];   // Phase 2 
+        s->historyIndex++;
+    }
     s->board[row][col] = charValue;
     s->moveCount++;
     return true;
@@ -202,6 +261,12 @@ void eraseNumber(Sudoku* s, int row, int col) {
     if (s->board[row][col] == '.') {
         cout << "Error: The cell is already empty.\n";
         return;
+    }
+    else {    //p2
+        s->history[s->historyIndex].row = row;
+        s->history[s->historyIndex].col = col;
+        s->history[s->historyIndex].pr_value = s->board[row][col];   // Phase 2 
+        s->historyIndex++;
     }
     s->board[row][col] = '.';
     cout << "cell erased" << endl;
@@ -229,6 +294,7 @@ bool checkCompletion(Sudoku*s){
     cout<<"\n==========================================================================="<<"\n";
     cout<<"Congratulations! You completed the puzzle in "<<(int)seconds<<" seconds with "<<s->moveCount<<" moves."<<"\n";
     cout<<"\n==========================================================================="<<"\n";
+    saveHighscore((int)seconds); //p2
     return true;
 }
 void playGame(Sudoku* s) {
@@ -288,7 +354,7 @@ void playGame(Sudoku* s) {
             else {
                 cout << "Invalid format. Usage: erase r c\n";
                 cin.clear();
-                cin.ignore(10000, '\n');
+                cin.ignore(10000, '\n');y
             }
         } 
         else {
@@ -297,3 +363,4 @@ void playGame(Sudoku* s) {
         }
     }
 }
+
