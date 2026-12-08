@@ -142,7 +142,7 @@ int main() {
             cout << "Not implemented in Phase 1" << endl;
         }
         else if (choice == 10) { // Generate Puzzle
-            cout << "Not implemented yet. << endl;
+            cout << "Not implemented yet." << endl;
         }
         else if (choice == 0) {
             cout << "Exiting the game. Goodbye!\n";
