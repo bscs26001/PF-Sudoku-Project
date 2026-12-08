@@ -1,4 +1,4 @@
-# PF-Sudoku-Product
+# PF-Sudoku-Project
 Sudoku Project for PF by BSCS26001 and BSCS26079
 ## How to play Sudoku
 
