@@ -84,8 +84,11 @@ int main() {
         }
         else if (choice == 3) // Save game
         {
-            if (saveGame(&game, "savegame.dat")) {
-                cout << "Game saved successfully!\n";
+            string filename;
+            cout << "Enter save filename (e.g., mygame.dat): ";
+            cin >> filename;
+            if (saveGame(&game, filename.c_str())) {
+                cout << "Game saved successfully to " << filename << "!\n";
             }
             else {
                 cout << "Failed to save game.\n";
@@ -93,7 +96,10 @@ int main() {
         }
         else if (choice == 4) // Load game
         {
-            if (loadGame(&game, "savegame.dat")) {
+            string filename;
+            cout << "Enter load filename (e.g., mygame.dat): ";
+            cin >> filename;
+            if (loadGame(&game, filename.c_str())) {
                 cout << "Game loaded successfully!\n";
                 printBoard(&game);
             }
@@ -213,13 +219,38 @@ void printBoard(const Sudoku* s) {
         cout << (i + 1) << " | ";
         for (int j = 0; j < Size; j++) {
             char displayChar = s->board[i][j];
+            bool isPlayer = false;
+            bool isConflict = false;
+            if (displayChar != '.' && s->initial[i][j] == '.') {
+                string errorMsg;
+                char temp = s->board[i][j];
+                s->board[i][j] = '.';
+                if (!isValidMove(s, i, j, temp, errorMsg)) {
+                    isConflict = true;
+                }
+                s->board[i][j] = temp;
+            }
             if (s->initial[i][j] == '.' && displayChar != '.') {
                 displayChar = 'a' + (displayChar - '1');
+                isPlayer = true;
             }
-            cout << displayChar << " ";
-            if ((j + 1) % 3 == 0 && j != 8) {
-                cout << "|";
+             if (displayChar == '.') {
+                cout << ".  "; // Empty
+            } else if (isConflict) {
+                cout << "\033[31m" << setw(2) << displayChar << "\033[0m "; // Red for Conflict
+            } else if (isPlayer) {
+                cout << "\033[33m" << setw(2) << displayChar << "\033[0m "; // Yellow for Player
+            } else {
+                cout << "\033[36m" << setw(2) << displayChar << "\033[0m "; // Cyan for Clues
             }
+
+            if ((j + 1) % 3 == 0 && j != 8) cout << "| ";
+        }
+        cout << "|\n";
+        if ((i + 1) % 3 == 0) cout << "  +-------+-------+-------+\n";
+    }
+    cout << "\033[36mCyan=Clues \033[33mYellow=You \033[31mRed=Error\033[0m\n";
+}
         }
         cout << "|\n";
         if ((i + 1) % 3 == 0) {
@@ -539,4 +570,48 @@ void generatePuzzle(Sudoku* s, int difficulty) {
     s->completed = false;
     cout << "Generated a new puzzle with " << clues << " clues." << endl;
 }
-
+void saveHighscore(int timetaken, int difficulty) {
+     string filename = "highscores_" + to_string(difficulty) + ".txt";
+    ofstream fout(filename, ios::app); 
+    if (fout) {
+        fout << timetaken << "\n";
+        fout.close();
+    }
+}
+void displayHighscores(){
+    int diff;
+    cout<< "Select difficulty to view highscores:\n1. Easy\n2. Medium\n3. Hard\nEnter choice: ";
+    cin >> diff;
+    if (!readInt(&diff) || diff < 1 || diff > 3) {
+        cout << "Invalid difficulty.\n";
+        return;
+}
+string filename = "highscores_" + to_string(diff) + ".txt";
+    ifstream fin(filename);
+    if (!fin) {
+        cout<<"No high scores yet for this difficulty.\n";
+        return;
+    }
+    int scores[100], count = 0;
+    while (fin >> scores[count] && count<100) {
+        count++;
+    }
+    fin.close();
+    if (count == 0) {
+        cout << "No high scores yet for this difficulty.\n";
+        return;
+    }
+    for (int i = 0; i < count - 1; i++) {
+        for (int j = 0; j < count - i - 1; j++) {
+            if (scores[j] > scores[j + 1]) {
+                int temp = scores[j];
+                scores[j] = scores[j + 1];
+                scores[j + 1] = temp;
+            }
+        }
+    }
+    cout << "\n--- Top High Scores ---\n( difficulty: " << diff << " )\n";
+    for (int i = 0; i < count && i < 10; i++) {
+        cout << (i + 1) << ". " << scores[i] << " seconds\n";
+    }
+}
