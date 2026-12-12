@@ -141,14 +141,26 @@ int main() {
         }
         else if (choice == 8) // Show Candidates
         {
-            cout << "Not implemented in Phase 1" << endl;
+            int r,c;
+            cout << "Enter row and column (1-9): ";
+            readInt(&r);
+            readInt(&c);
+            showCandidates(&game, r - 1 ,c - 1);
         }
         else if (choice == 9) // Hint
         {
-            cout << "Not implemented in Phase 1" << endl;
+            giveHint(&game);
+            printBoard(&game);
         }
         else if (choice == 10) { // Generate Puzzle
-            cout << "Not implemented yet." << endl;
+            int difficulty;
+            cout << "Select difficulty:\n1. Easy\n2. Medium\n3. Hard\nEnter choice: ";
+            if (!readInt(&difficulty) || difficulty < 1 || difficulty > 3) {
+                cout << "Invalid difficulty.\n";
+                continue;
+            }
+            generatePuzzle(&game, difficulty);
+            printBoard(&game);
         }
         else if (choice == 0) {
             cout << "Exiting the game. Goodbye!\n";
@@ -613,5 +625,43 @@ string filename = "highscores_" + to_string(diff) + ".txt";
     cout << "\n--- Top High Scores ---\n( difficulty: " << diff << " )\n";
     for (int i = 0; i < count && i < 10; i++) {
         cout << (i + 1) << ". " << scores[i] << " seconds\n";
+    }
+}
+bool saveGame(const Sudoku* s, const char* filename) {
+    ofstream fout(filename, ios::binary);
+    if (!fout) return false;
+    int magic = 4444;
+    fout.write(reinterpret_cast<const char*>(&magic), sizeof(magic));
+    fout.write(reinterpret_cast<const char*>(s), sizeof(Sudoku));
+    fout.close();
+    return true;
+}
+bool loadGame(Sudoku* s, const char* filename) {
+    ifstream fin(filename, ios::binary);
+    if (!fin) return false;
+    int magic=0;
+    fin.read(reinterpret_cast<char*>(&magic), sizeof(magic));
+    if (magic != 4444) {
+        fin.close();
+        return false;
+    }
+    Sudoku temp;
+    fin.read(reinterpret_cast<char*>(&temp), sizeof(Sudoku));
+    fin.close();
+    *s = temp;
+    return true;
+}
+void undoMove(){
+    if(s->historyIndex > 0) {
+        s->historyIndex--;
+        int r = s->history[s->historyIndex].row;
+        int c = s->history[s->historyIndex].col;
+        char prevValue = s->history[s->historyIndex].pr_value;
+        s->board[r][c] = prevValue;
+        if(s->moveCount > 0) s->moveCount--;
+        cout << "Last move undone. row "<<r+1<<", col"<<c+1<<endl;
+    } else {
+        cout << "No moves to undo.\n";
+        return;
     }
 }
