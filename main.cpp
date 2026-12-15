@@ -4,6 +4,7 @@
 #include <string>
 #include <ctime>
 #include <cctype>
+#include <cstdlib>
 using namespace std;
 
 const int Size = 9;
@@ -20,10 +21,12 @@ struct Sudoku {
     time_t startTime;
     Move history[81];
     int historyIndex;
+    bool notes[Size][Size][10];
+    int difficulty;
 };
 bool readInt(int* value);
 void newGame(Sudoku* s, const char* filename);
-void printBoard(const Sudoku* s);
+void printBoard(Sudoku* s);
 bool placeNumber(Sudoku* s, int row, int col, int value);
 bool isValidMove(const Sudoku* s, int row, int col, char value, string& errorMsg);
 void eraseNumber(Sudoku* s, int row, int col);
@@ -39,7 +42,7 @@ void generatePuzzle(Sudoku* s, int difficulty);
 bool saveGame(const Sudoku* s, const char* filename);
 bool loadGame(Sudoku* s, const char* filename);
 void undoMove(Sudoku* s);
-void saveHighscore(int timetaken);
+void saveHighscore(int timetaken, int difficulty = 1);
 void displayHighscores();
 int main() {
     Sudoku game = {};
@@ -141,11 +144,11 @@ int main() {
         }
         else if (choice == 8) // Show Candidates
         {
-            int r,c;
+            int r, c;
             cout << "Enter row and column (1-9): ";
             readInt(&r);
             readInt(&c);
-            showCandidates(&game, r - 1 ,c - 1);
+            showCandidates(&game, r - 1, c - 1);
         }
         else if (choice == 9) // Hint
         {
@@ -224,7 +227,7 @@ void newGame(Sudoku* s, const char* filename) {
     s->completed = false;
 
 }
-void printBoard(const Sudoku* s) {
+void printBoard(Sudoku* s) {
     cout << "\n    1 2 3   4 5 6   7 8 9\n";
     cout << "  +-------+-------+-------+\n";
     for (int i = 0; i < Size; i++) {
@@ -246,14 +249,28 @@ void printBoard(const Sudoku* s) {
                 displayChar = 'a' + (displayChar - '1');
                 isPlayer = true;
             }
-             if (displayChar == '.') {
-                cout << ".  "; // Empty
-            } else if (isConflict) {
-                cout << "\033[31m" << setw(2) << displayChar << "\033[0m "; // Red for Conflict
-            } else if (isPlayer) {
-                cout << "\033[33m" << setw(2) << displayChar << "\033[0m "; // Yellow for Player
-            } else {
-                cout << "\033[36m" << setw(2) << displayChar << "\033[0m "; // Cyan for Clues
+            if (displayChar == '.') {
+                string noteStr = "";
+                for (int n = 1; n <= 9; n++) {
+                    if (s->notes[i][j][n]) {
+                        noteStr += to_string(n);
+                    }
+                }
+                if (noteStr != "") {
+                    cout << "\033[90m" << noteStr << "\033[0m "; // Gray for notes
+                }
+                else {
+                    cout << ".  ";
+                }
+            }
+            else if (isConflict) {
+                cout << "\033[31m" << displayChar << "\033[0m "; // Red for Conflict
+            }
+            else if (isPlayer) {
+                cout << "\033[33m" << displayChar << "\033[0m "; // Yellow for Player
+            }
+            else {
+                cout << "\033[36m" << displayChar << "\033[0m "; // Cyan for Clues
             }
 
             if ((j + 1) % 3 == 0 && j != 8) cout << "| ";
@@ -262,19 +279,6 @@ void printBoard(const Sudoku* s) {
         if ((i + 1) % 3 == 0) cout << "  +-------+-------+-------+\n";
     }
     cout << "\033[36mCyan=Clues \033[33mYellow=You \033[31mRed=Error\033[0m\n";
-}
-        }
-        cout << "|\n";
-        if ((i + 1) % 3 == 0) {
-            cout << "  +-------+-------+-------+\n";
-        }
-    }
-    cout << "a = 1   b = 2   c = 3   d = 4   e = 5   f = 6   g = 7   h = 8   i = 9 \n";
-    cout << "\nCommands:\n";
-    cout << "  move r c v  (e.g., move 2 3 5)\n";
-    cout << "  erase r c   (e.g., erase 2 3)\n";
-    cout << "  check       (checks if solved)\n";
-    cout << "  quit        (returns to main menu)\n";
 }
 
 bool isValidMove(const Sudoku* s, int row, int col, char value, string& errorMsg) {
@@ -328,6 +332,9 @@ bool placeNumber(Sudoku* s, int row, int col, int value) {
         s->historyIndex++;
     }
     s->board[row][col] = charValue;
+    for (int n = 1; n <= 9; n++) {
+        s->notes[row][col][n] = false;
+    }
     s->moveCount++;
     return true;
 }
@@ -340,7 +347,7 @@ void eraseNumber(Sudoku* s, int row, int col) {
         cout << "Error: The cell is already empty.\n";
         return;
     }
-    else {    
+    else {
         s->history[s->historyIndex].row = row;
         s->history[s->historyIndex].col = col;
         s->history[s->historyIndex].pr_value = s->board[row][col];   // Phase 2 
@@ -426,6 +433,31 @@ void playGame(Sudoku* s) {
             }
             else {
                 cout << "Invalid format. Usage: erase r c\n";
+                cin.clear();
+                cin.ignore(10000, '\n');
+            }
+        }
+        else if (command == "note") {
+            int r, c, v;
+            if (cin >> r >> c >> v) {
+                if (r >= 1 && r <= 9 && c >= 1 && c <= 9 && v >= 1 && v <= 9) {
+                    if (s->initial[r - 1][c - 1] != '.') {
+                        cout << "Cannot add notes to a clue.\n";
+                    }
+                    else if (s->board[r - 1][c - 1] != '.') {
+                        cout << "Cell is filled. Erase it first.\n";
+                    }
+                    else {
+                        s->notes[r - 1][c - 1][v] = !s->notes[r - 1][c - 1][v];
+                        printBoard(s);
+                    }
+                }
+                else {
+                    cout << "Inputs must be 1-9.\n";
+                }
+            }
+            else {
+                cout << "Invalid format. Usage: note r c v\n";
                 cin.clear();
                 cin.ignore(10000, '\n');
             }
@@ -583,29 +615,29 @@ void generatePuzzle(Sudoku* s, int difficulty) {
     cout << "Generated a new puzzle with " << clues << " clues." << endl;
 }
 void saveHighscore(int timetaken, int difficulty) {
-     string filename = "highscores_" + to_string(difficulty) + ".txt";
-    ofstream fout(filename, ios::app); 
+    string filename = "highscores_" + to_string(difficulty) + ".txt";
+    ofstream fout(filename, ios::app);
     if (fout) {
         fout << timetaken << "\n";
         fout.close();
     }
 }
-void displayHighscores(){
+void displayHighscores() {
     int diff;
-    cout<< "Select difficulty to view highscores:\n1. Easy\n2. Medium\n3. Hard\nEnter choice: ";
+    cout << "Select difficulty to view highscores:\n1. Easy\n2. Medium\n3. Hard\nEnter choice: ";
     cin >> diff;
     if (!readInt(&diff) || diff < 1 || diff > 3) {
         cout << "Invalid difficulty.\n";
         return;
-}
-string filename = "highscores_" + to_string(diff) + ".txt";
+    }
+    string filename = "highscores_" + to_string(diff) + ".txt";
     ifstream fin(filename);
     if (!fin) {
-        cout<<"No high scores yet for this difficulty.\n";
+        cout << "No high scores yet for this difficulty.\n";
         return;
     }
     int scores[100], count = 0;
-    while (fin >> scores[count] && count<100) {
+    while (fin >> scores[count] && count < 100) {
         count++;
     }
     fin.close();
@@ -627,41 +659,147 @@ string filename = "highscores_" + to_string(diff) + ".txt";
         cout << (i + 1) << ". " << scores[i] << " seconds\n";
     }
 }
-bool saveGame(const Sudoku* s, const char* filename) {
-    ofstream fout(filename, ios::binary);
-    if (!fout) return false;
-    int magic = 4444;
-    fout.write(reinterpret_cast<const char*>(&magic), sizeof(magic));
-    fout.write(reinterpret_cast<const char*>(s), sizeof(Sudoku));
-    fout.close();
-    return true;
-}
-bool loadGame(Sudoku* s, const char* filename) {
-    ifstream fin(filename, ios::binary);
-    if (!fin) return false;
-    int magic=0;
-    fin.read(reinterpret_cast<char*>(&magic), sizeof(magic));
-    if (magic != 4444) {
-        fin.close();
-        return false;
+bool solveBoard(Sudoku* s, int& recursiveCalls) {
+    recursiveCalls++;
+    for (int row = 0; row < Size; row++) {
+        for (int col = 0; col < Size; col++) {
+            if (s->board[row][col] == '.') {
+                for (int i = 0; i <= 9; i++) {
+                    char charValue = '0' + i;
+                    string errorMsg;
+                    if (isValidMove(s, row, col, charValue, errorMsg)) {
+                        s->board[row][col] = charValue;
+                        if (solveBoard(s, recursiveCalls)) {
+                            return true;
+                        }
+                        s->board[row][col] = '.';
+                    }
+                }
+                return false;
+            }
+        }
     }
-    Sudoku temp;
-    fin.read(reinterpret_cast<char*>(&temp), sizeof(Sudoku));
-    fin.close();
-    *s = temp;
     return true;
 }
-void undoMove(){
-    if(s->historyIndex > 0) {
-        s->historyIndex--;
-        int r = s->history[s->historyIndex].row;
-        int c = s->history[s->historyIndex].col;
-        char prevValue = s->history[s->historyIndex].pr_value;
-        s->board[r][c] = prevValue;
-        if(s->moveCount > 0) s->moveCount--;
-        cout << "Last move undone. row "<<r+1<<", col"<<c+1<<endl;
-    } else {
-        cout << "No moves to undo.\n";
+
+void showCandidates(const Sudoku* s, int row, int col) {
+    if (row < 0 || row >= Size || col < 0 || col >= Size) {
+        cout << "Invalid coordinates" << endl;
         return;
     }
+    if (s->board[row][col] != '.') {
+        cout << "Cell is already filled.\n";
+        return;
+    }
+    cout << "Candidates for (" << row + 1 << "," << col + 1 << "): ";
+    string errorMsg;
+    bool hasCandidates = false;
+    for (int i = 0; i < 9; i++) {
+        if (isValidMove(s, row, col, '0' + i + 1, errorMsg)) {
+            cout << i + 1 << " ";
+            hasCandidates = true;
+        }
+    }
+    if (!hasCandidates) cout << "None (conflict exists)";
+    cout << endl;
+}
+void giveHint(Sudoku* s) {
+    string errorMsg;
+    for (int i = 0; i < Size; i++) {
+        for (int j = 0; j < Size; j++) {
+            if (s->board[i][j] == '.') {
+                int count = 0;
+                char candidate = '.';
+                for (int num = 1; num <= 9; num++) {
+                    if (isValidMove(s, i, j, '0' + num, errorMsg)) {
+                        count++;
+                        candidate = '0' + num;
+                    }
+                }
+                if (count == 1) {
+                    cout << "Hint (Naked Single): Place " << candidate << " at (" << i + 1 << "," << j + 1 << ")\n";
+                    s->board[i][j] = candidate;
+                    return;
+                }
+            }
+        }
+    }
+    Sudoku copy = *s;
+    int calls = 0;
+    if (solveBoard(&copy, calls)) {
+        for (int i = 0; i < Size; i++) {
+            for (int j = 0; j < Size; j++) {
+                if (s->board[i][j] == '.') {
+                    cout << "Hint (Solver): Place " << copy.board[i][j] << " at (" << i + 1 << "," << j + 1 << ")\n";
+                    return;
+                }
+            }
+        }
+    }
+    else {
+        cout << "No solution exists for this board.\n";
+    }
+}
+
+int countSolutions(Sudoku* s, int limit) {
+    for (int row = 0; row < Size; row++) {
+        for (int col = 0; col < Size; col++) {
+            if (s->board[row][col] == '.') {
+                int count = 0;
+                for (int num = 1; num <= 9; num++) {
+                    char charValue = '0' + num;
+                    string errorMsg;
+                    if (isValidMove(s, row, col, charValue, errorMsg)) {
+                        s->board[row][col] = charValue;
+                        count += countSolutions(s, limit - count);
+                        s->board[row][col] = '.';
+                        if (count >= limit) {
+                            return count;
+                        }
+                    }
+                }
+                return count;
+            }
+        }
+    }
+    return 1;
+}
+void generatePuzzle(Sudoku* s, int difficulty) {
+    for (int i = 0; i < Size; i++) {
+        for (int j = 0; j < Size; j++) s->board[i][j] = '.';
+    }
+    int calls = 0;
+    solveBoard(s, calls);
+    int targetClues = 40;
+    if (difficulty == 2) targetClues = 32;
+    else if (difficulty == 3) targetClues = 25;
+
+    int clues = 81;
+    while (clues > targetClues) {
+        int r = rand() % 9;
+        int c = rand() % 9;
+        if (s->board[r][c] != '.') {
+            char backup = s->board[r][c];
+            s->board[r][c] = '.';
+
+            Sudoku copy = *s;
+            if (countSolutions(&copy, 2) != 1) {
+                s->board[r][c] = backup;
+            }
+            else {
+                clues--;
+            }
+        }
+    }
+    for (int i = 0; i < Size; i++) {
+        for (int j = 0; j < Size; j++) {
+            s->initial[i][j] = s->board[i][j];
+        }
+    }
+    s->difficulty = difficulty;
+    s->startTime = time(0);
+    s->moveCount = 0;
+    s->historyIndex = 0;
+    s->completed = false;
+    cout << "Generated a new puzzle with " << clues << " clues." << endl;
 }
