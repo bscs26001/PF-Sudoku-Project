@@ -54,6 +54,26 @@ The entire game is stored in one `Sudoku` struct and passed by a pointer ('Sudok
 * `eraseNumber()` — Clears a player-entered number back to `.` (when entering `0`) while protecting original clues.
 * `checkCompletion()` — Checks if the board is full and valid, then displays the total moves and elapsed time.
 * `playGame()` — Runs the main gameplay loop (move, erase, check, quit) until the player wins or exits.
+  
+**Game Management**
+* `newGame()` — Loads a puzzle from `puzzle.txt`, validates the 9×9 grid and clue rules, and initializes the game state.
+* `generatePuzzle()` — Generates a full solved grid, removes clues according to difficulty (`Easy`, `Medium`, `Hard`), and uses `countSolutions()` to keep a unique solution.
+* `saveGame()` / `loadGame()` — Saves and loads game state via binary files.
+* `undoMove()` — Reverts the most recent recorded move from history.
+
+**Gameplay & Logic**
+* `playGame()` — Runs the interactive command loop (`move`, `erase`, `note`, `check`, `quit`).
+* `placeNumber()` / `eraseNumber()` — Validates and applies moves or erasures, clears cell notes on placement, updates `moveCount`, and records move history.
+* `isValidMove()` — Checks coordinate bounds (`1–9`) and row, column, and 3×3 box constraints.
+* `checkCompletion()` — Verifies whether the board is completely filled with no rule violations, reports elapsed time and move count, and records high scores.
+* `showCandidates()` — Lists valid candidate digits (1–9) for a specified empty cell.
+
+**Solver, Hints & High Scores**
+* `solveBoard()` — Solves the board via recursive backtracking and tracks the number of recursive calls.
+* `countSolutions()` — Counts valid solutions up to a given limit (2 during puzzle generation to verify uniqueness).
+* `giveHint()` — Suggests a naked single when available, or falls back to the solver to suggest a valid next move.
+* `saveHighscore()` / `displayHighscores()` — Appends solve times by difficulty and displays sorted top scores.
+  
 
 ### 3. The Main Menu 
 1. **New game: Loads a fresh puzzle from puzzle.txt and starts a new session.
