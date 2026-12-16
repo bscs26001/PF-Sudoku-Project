@@ -688,3 +688,42 @@ void displayHighscores() {
         cout << (i + 1) << ". " << scores[i] << " seconds\n";
     }
 }
+bool saveGame(const Sudoku* s, const char* filename) {
+    ofstream fout(filename, ios::binary);
+    if (!fout) return false;
+    int magic = 4444;
+    fout.write(reinterpret_cast<const char*>(&magic), sizeof(magic));
+    fout.write(reinterpret_cast<const char*>(s), sizeof(Sudoku));
+    fout.close();
+    return true;
+}
+bool loadGame(Sudoku* s, const char* filename) {
+    ifstream fin(filename, ios::binary);
+    if (!fin) return false;
+    int magic = 0;
+    fin.read(reinterpret_cast<char*>(&magic), sizeof(magic));
+    if (magic != 4444) {
+        fin.close();
+        return false;
+    }
+    Sudoku temp;
+    fin.read(reinterpret_cast<char*>(&temp), sizeof(Sudoku));
+    fin.close();
+    *s = temp;
+    return true;
+}
+void undoMove(Sudoku* s) {
+    if (s->historyIndex > 0) {
+        s->historyIndex--;
+        int r = s->history[s->historyIndex].row;
+        int c = s->history[s->historyIndex].col;
+        char prevValue = s->history[s->historyIndex].pr_value;
+        s->board[r][c] = prevValue;
+        if (s->moveCount > 0) s->moveCount--;
+        cout << "Last move undone. row " << r + 1 << ", col" << c + 1 << endl;
+    }
+    else {
+        cout << "No moves to undo.\n";
+        return;
+    }
+}
