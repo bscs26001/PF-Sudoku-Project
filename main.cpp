@@ -245,40 +245,69 @@ void printBoard(Sudoku* s) {
                 }
                 s->board[i][j] = temp;
             }
+
+            // Convert player digits to letters a..i
             if (s->initial[i][j] == '.' && displayChar != '.') {
                 displayChar = 'a' + (displayChar - '1');
                 isPlayer = true;
             }
-            if (displayChar == '.') {
-                string noteStr = "";
-                for (int n = 1; n <= 9; n++) {
-                    if (s->notes[i][j][n]) {
-                        noteStr += to_string(n);
-                    }
+
+            if(displayChar == '.') {
+                bool hasNotes = false;
+                for(int n = 1; n <= 9; n++) {
+                    if(s->notes[i][j][n]) { hasNotes = true; break; }
                 }
-                if (noteStr != "") {
-                    cout << "\033[90m" << noteStr << "\033[0m "; // Gray for notes
-                }
-                else {
-                    cout << ".  ";
+                if (hasNotes) {
+                    cout<<"\033[90m* \033[0m";  
+                } else {
+                    cout<<". ";                 
                 }
             }
-            else if (isConflict) {
-                cout << "\033[31m" << displayChar << "\033[0m "; // Red for Conflict
+            else if(isConflict) {
+                cout << "\033[31m" << displayChar << "\033[0m ";
             }
-            else if (isPlayer) {
-                cout << "\033[33m" << displayChar << "\033[0m "; // Yellow for Player
+            else if(isPlayer) {
+                cout << "\033[33m" << displayChar << "\033[0m "; 
             }
-            else {
-                cout << "\033[36m" << displayChar << "\033[0m "; // Cyan for Clues
+            else{
+                cout << "\033[36m" << displayChar << "\033[0m ";
             }
 
-            if ((j + 1) % 3 == 0 && j != 8) cout << "| ";
+            if ((j+1)%3==0 && j!=8) {cout<<"| ";}
         }
         cout << "|\n";
         if ((i + 1) % 3 == 0) cout << "  +-------+-------+-------+\n";
     }
-    cout << "\033[36mCyan=Clues \033[33mYellow=You \033[31mRed=Error\033[0m\n";
+
+    cout<< "\033[36mCyan=Clues \033[33mYellow=You \033[31mRed=Error \033[90mGray=Notes\033[0m\n";
+    cout<<"a = 1   b = 2   c = 3   d = 4   e = 5   f = 6   g = 7   h = 8   i = 9 \n";
+    bool notesHeader = false;
+    for (int i = 0; i < Size; i++) {
+        for (int j = 0; j < Size; j++) {
+            bool has=false;
+            for (int n=1; n<=9; n++) {
+                if (s->notes[i][j][n]) { has=true;break; }
+            }
+            if (has) {
+                if (!notesHeader) {
+                    cout<<"\nNotes:\n";
+                    notesHeader=true;
+                }
+                cout << "  (" << i + 1 << "," << j + 1 << "): ";
+                for (int n = 1; n <= 9; n++) {
+                    if (s->notes[i][j][n]) cout<<n<<" ";
+                }
+                cout << "\n";
+            }
+        }
+    }
+
+    cout << "\nCommands:\n";
+    cout << "  move r c v  (e.g., move 2 3 5)\n";
+    cout << "  erase r c   (e.g., erase 2 3)\n";
+    cout << "  note r c v  (e.g., note 2 3 5  - toggles a pencil mark)\n";
+    cout << "  check       (checks if solved)\n";
+    cout << "  quit        (returns to main menu)\n";
 }
 
 bool isValidMove(const Sudoku* s, int row, int col, char value, string& errorMsg) {
